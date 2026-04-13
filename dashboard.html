@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon Marketing AI — Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #0c1220;
+      --surface:   #111c2e;
+      --surface2:  #162035;
+      --surface3:  #1c2840;
+      --border:    #1e3050;
+      --border2:   #243858;
+      --accent:    #ff9900;
+      --blue:      #3b82f6;
+      --green:     #10b981;
+      --red:       #ef4444;
+      --yellow:    #f59e0b;
+      --purple:    #8b5cf6;
+      --text:      #e2e8f0;
+      --text2:     #94a3b8;
+      --muted:     #4e6280;
+      --radius:    14px;
+      --radius-sm: 8px;
+      --shadow:    0 4px 32px rgba(0,0,0,.5);
+      --shadow-sm: 0 2px 12px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Top bar ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 62px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 0 var(--border), 0 4px 20px rgba(0,0,0,.3);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -.01em;
+      color: var(--text);
+    }
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #ff9900, #ffb84d);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 900; color: #000;
+      letter-spacing: -.02em;
+      box-shadow: 0 2px 8px rgba(255,153,0,.35);
+    }
+    .logo-text { color: var(--text); }
+    .logo-text span { color: var(--text2); font-weight: 400; margin-left: 4px; font-size: .88rem; }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    #last-updated {
+      font-size: .78rem;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .btn-refresh {
+      background: linear-gradient(135deg, #ff9900, #e68a00);
+      color: #000;
+      border: none;
+      padding: 7px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: .8rem;
+      cursor: pointer;
+      transition: transform .1s, box-shadow .1s;
+      box-shadow: 0 2px 10px rgba(255,153,0,.3);
+      letter-spacing: .01em;
+    }
+    .btn-refresh:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,153,0,.4); }
+    .btn-refresh:active { transform: translateY(0); }
+    .btn-refresh:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ── Nav ── */
+    nav {
+      display: flex;
+      gap: 2px;
+      padding: 0 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 14px 20px;
+      cursor: pointer;
+      font-size: .84rem;
+      font-weight: 500;
+      color: var(--text2);
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color .15s, border-color .15s;
+      letter-spacing: .01em;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── Section page header ── */
+    .page-header {
+      margin-bottom: 24px;
+    }
+    .page-header h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.02em;
+    }
+    .page-header p {
+      font-size: .83rem;
+      color: var(--text2);
+      margin-top: 4px;
+    }
+
+    /* ── Main layout ── */
+    main { padding: 28px 32px; max-width: 1440px; margin: 0 auto; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── KPI cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .2s, transform .15s;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .kpi-card.green::after  { background: var(--green); }
+    .kpi-card.red::after    { background: var(--red); }
+    .kpi-card.yellow::after { background: var(--yellow); }
+    .kpi-card.blue::after   { background: var(--blue); }
+    .kpi-card.purple::after { background: var(--purple); }
+    .kpi-icon {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      margin-bottom: 14px;
+      background: rgba(255,153,0,.12);
+    }
+    .kpi-card.green  .kpi-icon { background: rgba(16,185,129,.12); }
+    .kpi-card.red    .kpi-icon { background: rgba(239,68,68,.12); }
+    .kpi-card.yellow .kpi-icon { background: rgba(245,158,11,.12); }
+    .kpi-card.blue   .kpi-icon { background: rgba(59,130,246,.12); }
+    .kpi-card.purple .kpi-icon { background: rgba(139,92,246,.12); }
+    .kpi-label {
+      font-size: .72rem;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -.03em;
+      color: var(--text);
+    }
+    .kpi-sub {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ── Charts ── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .chart-title {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .chart-wrap { position: relative; height: 210px; }
+
+    /* ── Analysis cards ── */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .analysis-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .analysis-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .analysis-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .analysis-card.green-dot .analysis-dot { background: var(--green); }
+    .analysis-card.blue-dot  .analysis-dot { background: var(--blue); }
+    .analysis-card h3 {
+      font-size: .72rem;
+      color: var(--text2);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .analysis-card p {
+      font-size: .85rem;
+      color: var(--text);
+      line-height: 1.75;
+      white-space: pre-wrap;
+    }
+
+    /* ── Tables ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .table-toolbar-left h2 {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.01em;
+    }
+    .table-count {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .search-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px 7px 34px;
+      border-radius: 8px;
+      font-size: .83rem;
+      width: 230px;
+      font-family: inherit;
+      transition: border-color .15s;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%234e6280' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 10px center;
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th {
+      background: var(--surface2);
+      padding: 11px 16px;
+      text-align: left;
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+      transition: color .15s;
+    }
+    th:hover { color: var(--text); }
+    th.sort-asc::after  { content: ' ↑'; color: var(--accent); }
+    th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+    td {
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+      color: var(--text);
+    }
+    tbody tr:hover td { background: var(--surface2); }
+    tbody tr:nth-child(even) td { background: rgba(255,255,255,.018); }
+    tbody tr:nth-child(even):hover td { background: var(--surface2); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .badge-pending  { background: rgba(245,158,11,.15); color: #fbbf24; border: 1px solid rgba(245,158,11,.25); }
+    .badge-approved { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.25); }
+    .badge-rejected { background: rgba(239,68,68,.15);  color: #f87171; border: 1px solid rgba(239,68,68,.25); }
+    .badge-watch    { background: rgba(59,130,246,.15);  color: #60a5fa; border: 1px solid rgba(59,130,246,.25); }
+    .badge-high     { background: rgba(239,68,68,.15);  color: #f87171; border: 1px solid rgba(239,68,68,.25); }
+    .badge-med      { background: rgba(245,158,11,.15); color: #fbbf24; border: 1px solid rgba(245,158,11,.25); }
+    .badge-low      { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.25); }
+    .badge-raise    { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.25); }
+    .badge-lower    { background: rgba(239,68,68,.15);  color: #f87171; border: 1px solid rgba(239,68,68,.25); }
+    .badge-pause    { background: rgba(139,92,246,.15); color: #a78bfa; border: 1px solid rgba(139,92,246,.25); }
+
+    /* ACoS */
+    .acos-good { color: #34d399; font-weight: 600; }
+    .acos-ok   { color: #fbbf24; font-weight: 600; }
+    .acos-bad  { color: #f87171; font-weight: 600; }
+
+    /* ── Loading ── */
+    .loading-overlay {
+      position: fixed; inset: 0;
+      background: rgba(12,18,32,.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      gap: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .loading-text { font-size: .82rem; color: var(--text2); letter-spacing: .02em; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error / setup ── */
+    .error-banner {
+      background: rgba(239,68,68,.08);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .error-banner h3 { color: #f87171; margin-bottom: 6px; font-size: .9rem; }
+    .error-banner p  { font-size: .83rem; color: var(--text2); line-height: 1.6; }
+    .error-banner code { background: rgba(0,0,0,.3); padding: 1px 5px; border-radius: 3px; font-size: .8rem; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state p { font-size: .88rem; }
+
+    .setup-notice {
+      background: rgba(59,130,246,.08);
+      border: 1px solid rgba(59,130,246,.2);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      font-size: .84rem;
+      line-height: 1.7;
+    }
+    .setup-notice h3 { color: #60a5fa; margin-bottom: 8px; font-size: .88rem; font-weight: 700; }
+    .setup-notice ol { padding-left: 20px; color: var(--text2); }
+    .setup-notice li { margin-bottom: 4px; }
+    .setup-notice code { background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 3px; color: var(--text); }
+
+    /* ── Divider label ── */
+    .section-label {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      margin: 28px 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      main { padding: 16px; }
+      header { padding: 0 16px; }
+      nav { padding: 0 16px; }
+      .kpi-value { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Loading data from Google Sheets…</div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">JP</div>
+    <div class="logo-text">Amazon Marketing AI <span>amazon.co.jp</span></div>
+  </div>
+  <div class="header-right">
+    <span id="last-updated">—</span>
+    <button class="btn-refresh" id="btn-refresh" onclick="loadAll()">↻ Refresh</button>
+  </div>
+</header>
+
+<!-- Nav -->
+<nav id="nav">
+  <div class="nav-tab active" data-tab="tab-dashboard">Overview</div>
+  <div class="nav-tab" data-tab="tab-keywords">Keywords</div>
+  <div class="nav-tab" data-tab="tab-recommendations">Recommendations</div>
+  <div class="nav-tab" data-tab="tab-competitors">Competitors</div>
+  <div class="nav-tab" data-tab="tab-outcomes">Outcomes</div>
+  <div class="nav-tab" data-tab="tab-asins">ASINs</div>
+</nav>
+
+<main>
+
+  <!-- ══════════ OVERVIEW ══════════ -->
+  <div id="tab-dashboard" class="section active">
+
+    <div id="setup-notice" class="setup-notice" style="display:none">
+      <h3>Setup required — make your Google Sheet public</h3>
+      <ol>
+        <li>Open your Google Sheet → click <strong>Share</strong> (top-right)</li>
+        <li>Under "General access", change to <strong>"Anyone with the link"</strong> → <strong>Viewer</strong></li>
+        <li>Click <strong>Done</strong>, then refresh this page</li>
+      </ol>
+      <p style="margin-top:8px;color:var(--muted)">
+        This grants read-only access to anyone with the URL — your data is safe.
+        Your Sheet ID is already configured below as <code id="sheet-id-display"></code>.
+      </p>
+    </div>
+
+    <div id="error-banner" class="error-banner">
+      <h3>Could not load data</h3>
+      <p id="error-msg"></p>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">💸</div>
+        <div class="kpi-label">Ad Spend (30d)</div>
+        <div class="kpi-value" id="kpi-spend">—</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-label">Ad Sales (30d)</div>
+        <div class="kpi-value" id="kpi-sales">—</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-icon">🎯</div>
+        <div class="kpi-label">Blended ACoS</div>
+        <div class="kpi-value" id="kpi-acos">—</div>
+        <div class="kpi-sub">Target: 25%</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-icon">🔑</div>
+        <div class="kpi-label">Keywords Flagged</div>
+        <div class="kpi-value" id="kpi-keywords">—</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-label">Competitor Alerts</div>
+        <div class="kpi-value" id="kpi-competitors">—</div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Spend vs Sales (30d)</div></div>
+        <div class="chart-wrap"><canvas id="chart-spend-sales"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">ACoS Trend</div></div>
+        <div class="chart-wrap"><canvas id="chart-acos"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Top Keywords by Sales</div></div>
+        <div class="chart-wrap"><canvas id="chart-top-kw"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Recommendation Status</div></div>
+        <div class="chart-wrap"><canvas id="chart-recs-status"></canvas></div>
+      </div>
+    </div>
+
+    <div class="analysis-grid" id="analysis-grid">
+      <div class="analysis-card">
+        <div class="analysis-card-header"><div class="analysis-dot"></div><h3>Executive Summary</h3></div>
+        <p id="analysis-exec">Loading…</p>
+      </div>
+      <div class="analysis-card green-dot">
+        <div class="analysis-card-header"><div class="analysis-dot"></div><h3>Keyword Analysis</h3></div>
+        <p id="analysis-kw">Loading…</p>
+      </div>
+      <div class="analysis-card blue-dot">
+        <div class="analysis-card-header"><div class="analysis-dot"></div><h3>Competitor Intelligence</h3></div>
+        <p id="analysis-comp">Loading…</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ KEYWORDS ══════════ -->
+  <div id="tab-keywords" class="section">
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Keyword Performance</h2>
+          <div class="table-count" id="kw-count"></div>
+        </div>
+        <input class="search-input" id="kw-search" type="text" placeholder="Search keyword…" oninput="filterTable('kw-table','kw-search','kw-count')">
+      </div>
+      <div class="table-scroll">
+        <table id="kw-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('kw-table',0)">Date</th>
+              <th onclick="sortTable('kw-table',1)">Keyword</th>
+              <th onclick="sortTable('kw-table',2)">Match</th>
+              <th onclick="sortTable('kw-table',3)">Campaign</th>
+              <th onclick="sortTable('kw-table',4)">Impr.</th>
+              <th onclick="sortTable('kw-table',5)">Clicks</th>
+              <th onclick="sortTable('kw-table',6)">Spend (¥)</th>
+              <th onclick="sortTable('kw-table',7)">Sales (¥)</th>
+              <th onclick="sortTable('kw-table',8)">Conv.</th>
+              <th onclick="sortTable('kw-table',9)">ACoS</th>
+              <th onclick="sortTable('kw-table',10)">CVR</th>
+              <th onclick="sortTable('kw-table',11)">CTR</th>
+              <th onclick="sortTable('kw-table',12)">Bid (¥)</th>
+              <th onclick="sortTable('kw-table',13)">Opportunity</th>
+            </tr>
+          </thead>
+          <tbody id="kw-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ RECOMMENDATIONS ══════════ -->
+  <div id="tab-recommendations" class="section">
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Recommendations</h2>
+          <div class="table-count" id="recs-count"></div>
+        </div>
+        <input class="search-input" id="recs-search" type="text" placeholder="Search keyword / ASIN…" oninput="filterTable('recs-table','recs-search','recs-count')">
+      </div>
+      <div class="table-scroll">
+        <table id="recs-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('recs-table',0)">Date</th>
+              <th onclick="sortTable('recs-table',1)">Priority</th>
+              <th onclick="sortTable('recs-table',2)">Type</th>
+              <th onclick="sortTable('recs-table',3)">Label</th>
+              <th onclick="sortTable('recs-table',4)">Keyword / ASIN</th>
+              <th onclick="sortTable('recs-table',5)">Match</th>
+              <th onclick="sortTable('recs-table',6)">Cur. Bid</th>
+              <th onclick="sortTable('recs-table',7)">Rec. Bid</th>
+              <th onclick="sortTable('recs-table',8)">ACoS</th>
+              <th onclick="sortTable('recs-table',9)">CVR</th>
+              <th onclick="sortTable('recs-table',10)">Clicks</th>
+              <th onclick="sortTable('recs-table',11)">Sales (¥)</th>
+              <th>Rationale</th>
+              <th onclick="sortTable('recs-table',13)">Status</th>
+            </tr>
+          </thead>
+          <tbody id="recs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ COMPETITORS ══════════ -->
+  <div id="tab-competitors" class="section">
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Competitor Snapshots</h2>
+          <div class="table-count" id="comp-count"></div>
+        </div>
+        <input class="search-input" id="comp-search" type="text" placeholder="Search ASIN / title…" oninput="filterTable('comp-table','comp-search','comp-count')">
+      </div>
+      <div class="table-scroll">
+        <table id="comp-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('comp-table',0)">Date</th>
+              <th onclick="sortTable('comp-table',1)">ASIN</th>
+              <th onclick="sortTable('comp-table',2)">Title</th>
+              <th onclick="sortTable('comp-table',3)">Price (¥)</th>
+              <th onclick="sortTable('comp-table',4)">BSR</th>
+              <th onclick="sortTable('comp-table',5)">Reviews</th>
+              <th onclick="sortTable('comp-table',6)">Rating</th>
+              <th onclick="sortTable('comp-table',7)">Changes</th>
+              <th onclick="sortTable('comp-table',8)">Urgency</th>
+            </tr>
+          </thead>
+          <tbody id="comp-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ OUTCOMES ══════════ -->
+  <div id="tab-outcomes" class="section">
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Action Outcomes</h2>
+          <div class="table-count" id="outcomes-count"></div>
+        </div>
+        <input class="search-input" id="outcomes-search" type="text" placeholder="Search keyword / ASIN…" oninput="filterTable('outcomes-table','outcomes-search','outcomes-count')">
+      </div>
+      <div class="table-scroll">
+        <table id="outcomes-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('outcomes-table',0)">Action Date</th>
+              <th onclick="sortTable('outcomes-table',1)">Keyword / ASIN</th>
+              <th onclick="sortTable('outcomes-table',2)">Action Taken</th>
+              <th onclick="sortTable('outcomes-table',3)">ACoS Before</th>
+              <th onclick="sortTable('outcomes-table',4)">ACoS After (7d)</th>
+              <th onclick="sortTable('outcomes-table',5)">Sales Before (¥)</th>
+              <th onclick="sortTable('outcomes-table',6)">Sales After (¥)</th>
+              <th onclick="sortTable('outcomes-table',7)">Result</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="outcomes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ ASINs ══════════ -->
+  <div id="tab-asins" class="section">
+
+    <!-- Add form -->
+    <div class="table-card" style="margin-bottom:16px">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Add ASIN</h2>
+          <div class="table-count" id="asins-script-status"></div>
+        </div>
+      </div>
+      <div style="padding:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;font-weight:600">ASIN</label>
+          <input id="asin-input" type="text" placeholder="e.g. B0GT43GM59"
+            style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:.85rem;width:180px;font-family:inherit"
+            oninput="this.value=this.value.toUpperCase()">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;font-weight:600">Type</label>
+          <select id="asin-type"
+            style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:.85rem;font-family:inherit;cursor:pointer">
+            <option value="Own Product">Own Product</option>
+            <option value="Competitor">Competitor</option>
+          </select>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;font-weight:600">Label <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+          <input id="asin-label" type="text" placeholder="e.g. Bath Poster 3-pack"
+            style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:.85rem;width:220px;font-family:inherit">
+        </div>
+        <button onclick="addAsin()"
+          style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:8px 20px;border-radius:8px;font-weight:700;font-size:.83rem;cursor:pointer;height:38px;letter-spacing:.01em;box-shadow:0 2px 10px rgba(16,185,129,.3)">
+          + Add ASIN
+        </button>
+        <div id="asin-msg" style="font-size:.83rem;align-self:center;display:none"></div>
+      </div>
+    </div>
+
+    <!-- ASIN table -->
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Tracked ASINs</h2>
+          <div class="table-count" id="asins-count"></div>
+        </div>
+        <input class="search-input" id="asins-search" type="text" placeholder="Search ASIN…"
+          oninput="filterTable('asins-table','asins-search','asins-count')">
+      </div>
+      <div class="table-scroll">
+        <table id="asins-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('asins-table',0)">ASIN</th>
+              <th onclick="sortTable('asins-table',1)">Type</th>
+              <th onclick="sortTable('asins-table',2)">Label</th>
+              <th onclick="sortTable('asins-table',3)">Date Added</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="asins-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONFIG — update SHEET_ID if you ever move the spreadsheet
+// ═══════════════════════════════════════════════════════════════
+const SHEET_ID = "1pE0exm-0ElVW3RO2yBFqmWK_vamlrASYI7YwrBavbYQ";
+const APPS_SCRIPT_URL = ""; // Paste your Apps Script web app URL here (see ASIN_SETUP.md)
+
+// ═══════════════════════════════════════════════════════════════
+//  GOOGLE SHEETS — JSONP (no CORS restrictions, works everywhere)
+// ═══════════════════════════════════════════════════════════════
+function fetchSheet(tabName) {
+  return new Promise((resolve, reject) => {
+    const cbName = '_gviz_' + tabName.replace(/\W/g, '_') + '_' + Date.now();
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json%3BresponseHandler:${cbName}&sheet=${encodeURIComponent(tabName)}`;
+
+    const script = document.createElement('script');
+    const cleanup = () => { delete window[cbName]; script.remove(); };
+
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(`Timeout loading tab "${tabName}" — is the sheet public?`));
+    }, 15000);
+
+    window[cbName] = (data) => {
+      clearTimeout(timer);
+      cleanup();
+      if (data.status === 'error') {
+        const msg = data.errors?.[0]?.detailed_message || data.errors?.[0]?.message || 'Unknown error';
+        reject(new Error(`Sheets error on "${tabName}": ${msg}`));
+      } else {
+        resolve(parseGviz(data.table));
+      }
+    };
+
+    script.onerror = () => { clearTimeout(timer); cleanup(); reject(new Error(`Failed to load tab "${tabName}" — check the sheet is shared as "Anyone with the link can view".`)); };
+    script.src = url;
+    document.head.appendChild(script);
+  });
+}
+
+function parseGviz(table) {
+  if (!table || !table.rows) return [];
+  const headers = (table.cols || []).map(c => c.label || '');
+  return table.rows.map(row => {
+    const obj = {};
+    (row.c || []).forEach((cell, i) => {
+      obj[headers[i] || i] = cell ? (cell.v ?? cell.f ?? '') : '';
+    });
+    return obj;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════════════════════════
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  CHART INSTANCES (kept for destroy-on-redraw)
+// ═══════════════════════════════════════════════════════════════
+const charts = {};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+const CHART_DEFAULTS = {
+  color: '#e2e8f0',
+  plugins: {
+    legend: { labels: { color: '#94a3b8', font: { size: 11, family: 'Inter, sans-serif' }, boxWidth: 12, padding: 16 } },
+    tooltip: {
+      backgroundColor: '#162035', titleColor: '#e2e8f0', bodyColor: '#94a3b8',
+      borderColor: '#1e3050', borderWidth: 1, padding: 10, cornerRadius: 8,
+      titleFont: { family: 'Inter, sans-serif', weight: '600' },
+      bodyFont: { family: 'Inter, sans-serif' },
+    }
+  },
+  scales: {
+    x: { ticks: { color: '#4e6280', font: { size: 10 } }, grid: { color: 'rgba(30,48,80,.5)' }, border: { color: 'transparent' } },
+    y: { ticks: { color: '#4e6280', font: { size: 10 } }, grid: { color: 'rgba(30,48,80,.5)' }, border: { color: 'transparent' } }
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard(rows) {
+  // Dashboard tab is row-based (label, value pairs)
+  const map = {};
+  rows.forEach(r => {
+    const vals = Object.values(r);
+    if (vals[0]) map[String(vals[0]).trim()] = vals[1] ?? '';
+  });
+
+  setText('kpi-spend',       map['Ad Spend (30d)']       || '—');
+  setText('kpi-sales',       map['Ad Sales (30d)']       || '—');
+  setText('kpi-acos',        map['Blended ACoS']         || '—');
+  setText('kpi-keywords',    map['Keywords flagged']      || '—');
+  setText('kpi-competitors', map['Competitor alerts']     || '—');
+
+  // Find analysis text rows
+  const allVals = rows.map(r => Object.values(r)[0] || '');
+  const execIdx  = allVals.indexOf('EXECUTIVE SUMMARY');
+  const kwIdx    = allVals.indexOf('KEYWORD ANALYSIS');
+  const compIdx  = allVals.indexOf('COMPETITOR INTELLIGENCE');
+
+  const getTextAfter = (idx) => idx >= 0 && rows[idx + 1] ? String(Object.values(rows[idx + 1])[0] || '').trim() : '—';
+  setText('analysis-exec', getTextAfter(execIdx)  || 'No data yet.');
+  setText('analysis-kw',   getTextAfter(kwIdx)    || 'No data yet.');
+  setText('analysis-comp', getTextAfter(compIdx)  || 'No data yet.');
+}
+
+function renderDashboardCharts(kwRows, recsRows) {
+  // ── Spend vs Sales ──
+  const byDate = {};
+  kwRows.forEach(r => {
+    const d = r['Date'] || r[0] || '';
+    if (!d) return;
+    if (!byDate[d]) byDate[d] = { spend: 0, sales: 0 };
+    byDate[d].spend += parseFloat(r['Spend ($)'] || r[6] || 0);
+    byDate[d].sales += parseFloat(r['Sales ($)'] || r[7] || 0);
+  });
+  const dates = Object.keys(byDate).sort().slice(-30);
+  const spends = dates.map(d => Math.round(byDate[d].spend));
+  const sales  = dates.map(d => Math.round(byDate[d].sales));
+
+  destroyChart('chart-spend-sales');
+  charts['chart-spend-sales'] = new Chart(document.getElementById('chart-spend-sales'), {
+    type: 'bar',
+    data: {
+      labels: dates.map(d => d.slice(5)),  // MM-DD
+      datasets: [
+        { label: 'Spend (¥)', data: spends, backgroundColor: 'rgba(255,153,0,.2)', borderColor: '#ff9900', borderWidth: 1 },
+        { label: 'Sales (¥)', data: sales,  backgroundColor: 'rgba(16,185,129,.2)', borderColor: '#10b981', borderWidth: 1 }
+      ]
+    },
+    options: { ...CHART_DEFAULTS, responsive: true, maintainAspectRatio: false }
+  });
+
+  // ── ACoS Trend ──
+  const acosByDate = {};
+  dates.forEach(d => {
+    const s = byDate[d].spend, sl = byDate[d].sales;
+    acosByDate[d] = sl > 0 ? +(s / sl * 100).toFixed(1) : null;
+  });
+  destroyChart('chart-acos');
+  charts['chart-acos'] = new Chart(document.getElementById('chart-acos'), {
+    type: 'line',
+    data: {
+      labels: dates.map(d => d.slice(5)),
+      datasets: [{
+        label: 'ACoS (%)',
+        data: dates.map(d => acosByDate[d]),
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245,158,11,.12)',
+        tension: 0.3,
+        pointRadius: 3,
+        fill: true
+      }, {
+        label: 'Target (25%)',
+        data: dates.map(() => 25),
+        borderColor: 'rgba(239,68,68,.4)',
+        borderDash: [6, 4],
+        borderWidth: 1,
+        pointRadius: 0
+      }]
+    },
+    options: { ...CHART_DEFAULTS, responsive: true, maintainAspectRatio: false }
+  });
+
+  // ── Top Keywords ──
+  const kwSales = {};
+  kwRows.forEach(r => {
+    const kw = r['Keyword'] || r[1] || '';
+    const s  = parseFloat(r['Sales ($)'] || r[7] || 0);
+    if (!kw) return;
+    kwSales[kw] = (kwSales[kw] || 0) + s;
+  });
+  const top = Object.entries(kwSales).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  destroyChart('chart-top-kw');
+  charts['chart-top-kw'] = new Chart(document.getElementById('chart-top-kw'), {
+    type: 'bar',
+    data: {
+      labels: top.map(([k]) => k.length > 18 ? k.slice(0, 18) + '…' : k),
+      datasets: [{ label: 'Sales (¥)', data: top.map(([, v]) => Math.round(v)), backgroundColor: 'rgba(59,130,246,.25)', borderColor: '#3b82f6', borderWidth: 1 }]
+    },
+    options: { ...CHART_DEFAULTS, indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { ...CHART_DEFAULTS.plugins, legend: { display: false } } }
+  });
+
+  // ── Recommendation Status ──
+  const statusCount = { Pending: 0, Approved: 0, Rejected: 0, Watch: 0 };
+  recsRows.forEach(r => {
+    const s = String(r['Status'] || r[13] || 'Pending').trim();
+    if (s in statusCount) statusCount[s]++;
+    else statusCount['Pending']++;
+  });
+  destroyChart('chart-recs-status');
+  charts['chart-recs-status'] = new Chart(document.getElementById('chart-recs-status'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(statusCount),
+      datasets: [{ data: Object.values(statusCount), backgroundColor: ['#f59e0b', '#10b981', '#ef4444', '#3b82f6'], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { ...CHART_DEFAULTS.plugins, legend: { position: 'right', labels: { color: '#94a3b8', padding: 14, font: { size: 11 }, boxWidth: 12 } } } }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER KEYWORDS
+// ═══════════════════════════════════════════════════════════════
+function renderKeywords(rows) {
+  const tbody = document.getElementById('kw-tbody');
+  if (!rows.length) { tbody.innerHTML = emptyState('No keyword data yet'); return; }
+  tbody.innerHTML = rows.slice(1).map(r => {
+    const acos = r['ACoS'] || r[9] || '';
+    return `<tr>
+      <td>${r['Date']||r[0]||''}</td>
+      <td><strong>${r['Keyword']||r[1]||''}</strong></td>
+      <td>${r['Match Type']||r[2]||''}</td>
+      <td>${r['Campaign']||r[3]||''}</td>
+      <td>${fmt(r['Impressions']||r[4])}</td>
+      <td>${fmt(r['Clicks']||r[5])}</td>
+      <td>${fmtJpy(r['Spend ($)']||r[6])}</td>
+      <td>${fmtJpy(r['Sales ($)']||r[7])}</td>
+      <td>${r['Conversions']||r[8]||''}</td>
+      <td class="${acosClass(acos)}">${acos}</td>
+      <td>${r['CVR']||r[10]||''}</td>
+      <td>${r['CTR']||r[11]||''}</td>
+      <td>${fmtJpy(r['Current Bid']||r[12])}</td>
+      <td>${oppBadge(r['Opportunity']||r[13])}</td>
+    </tr>`;
+  }).join('');
+  updateCount('kw-count', rows.length - 1);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER RECOMMENDATIONS
+// ═══════════════════════════════════════════════════════════════
+function renderRecommendations(rows) {
+  const tbody = document.getElementById('recs-tbody');
+  if (!rows.length) { tbody.innerHTML = emptyState('No recommendations yet'); return; }
+  tbody.innerHTML = rows.slice(1).map(r => {
+    const status = r['Status'] || r[13] || 'Pending';
+    return `<tr>
+      <td>${r['Date']||r[0]||''}</td>
+      <td>${r['Priority']||r[1]||''}</td>
+      <td>${r['Type']||r[2]||''}</td>
+      <td>${r['Label']||r[3]||''}</td>
+      <td><strong>${r['Keyword / ASIN']||r[4]||''}</strong></td>
+      <td>${r['Match Type']||r[5]||''}</td>
+      <td>${fmtJpy(r['Current Bid']||r[6])}</td>
+      <td>${fmtJpy(r['Recommended Bid']||r[7])}</td>
+      <td class="${acosClass(r['ACoS']||r[8])}">${r['ACoS']||r[8]||''}</td>
+      <td>${r['CVR']||r[9]||''}</td>
+      <td>${r['Clicks']||r[10]||''}</td>
+      <td>${fmtJpy(r['Sales ($)']||r[11])}</td>
+      <td style="max-width:220px;white-space:normal;font-size:.8rem;color:var(--muted)">${r['Rationale']||r[12]||''}</td>
+      <td>${statusBadge(status)}</td>
+    </tr>`;
+  }).join('');
+  updateCount('recs-count', rows.length - 1);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER COMPETITORS
+// ═══════════════════════════════════════════════════════════════
+function renderCompetitors(rows) {
+  const tbody = document.getElementById('comp-tbody');
+  if (!rows.length) { tbody.innerHTML = emptyState('No competitor data yet'); return; }
+  tbody.innerHTML = rows.slice(1).map(r => {
+    const urgency = r['Urgency'] || r[8] || 'LOW';
+    return `<tr>
+      <td>${r['Date']||r[0]||''}</td>
+      <td><code style="font-size:.8rem">${r['ASIN']||r[1]||''}</code></td>
+      <td style="max-width:200px;white-space:normal">${r['Title']||r[2]||''}</td>
+      <td>${fmtJpy(r['Price ($)']||r[3])}</td>
+      <td>${fmt(r['BSR']||r[4])}</td>
+      <td>${fmt(r['Review Count']||r[5])}</td>
+      <td>${r['Rating']||r[6]||''} ★</td>
+      <td style="max-width:180px;white-space:normal;font-size:.8rem;color:var(--muted)">${r['Changes Detected']||r[7]||''}</td>
+      <td>${urgencyBadge(urgency)}</td>
+    </tr>`;
+  }).join('');
+  updateCount('comp-count', rows.length - 1);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER OUTCOMES
+// ═══════════════════════════════════════════════════════════════
+function renderOutcomes(rows) {
+  const tbody = document.getElementById('outcomes-tbody');
+  if (!rows.length) { tbody.innerHTML = emptyState('No outcomes tracked yet'); return; }
+  tbody.innerHTML = rows.slice(1).map(r => {
+    const result = r['Result'] || r[7] || 'Pending';
+    return `<tr>
+      <td>${r['Action Date']||r[0]||''}</td>
+      <td><strong>${r['Keyword / ASIN']||r[1]||''}</strong></td>
+      <td>${r['Action Taken']||r[2]||''}</td>
+      <td class="${acosClass(r['ACoS Before']||r[3])}">${r['ACoS Before']||r[3]||''}</td>
+      <td class="${acosClass(r['ACoS After (7d)']||r[4])}">${r['ACoS After (7d)']||r[4]||''}</td>
+      <td>${fmtJpy(r['Sales Before ($)']||r[5])}</td>
+      <td>${fmtJpy(r['Sales After ($)']||r[6])}</td>
+      <td>${resultBadge(result)}</td>
+      <td style="max-width:180px;white-space:normal;font-size:.8rem;color:var(--muted)">${r['Notes']||r[8]||''}</td>
+    </tr>`;
+  }).join('');
+  updateCount('outcomes-count', rows.length - 1);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function setText(id, val)    { const el = document.getElementById(id); if (el) el.textContent = val; }
+function fmt(v)              { const n = parseFloat(v); return isNaN(n) ? (v || '—') : n.toLocaleString(); }
+function fmtJpy(v)           { const n = parseFloat(v); return isNaN(n) ? (v || '—') : '¥' + Math.round(n).toLocaleString(); }
+function updateCount(id, n)  { const el = document.getElementById(id); if (el) el.textContent = n + ' rows'; }
+function emptyState(msg)     { return `<tr><td colspan="20"><div class="empty-state"><p>${msg}</p></div></td></tr>`; }
+
+function acosClass(acos) {
+  if (!acos) return '';
+  const n = parseFloat(String(acos).replace('%', ''));
+  if (isNaN(n)) return '';
+  if (n <= 25) return 'acos-good';
+  if (n <= 40) return 'acos-ok';
+  return 'acos-bad';
+}
+
+function statusBadge(s) {
+  const map = { 'Pending':'badge-pending', 'Approved':'badge-approved', 'Rejected':'badge-rejected', 'Watch':'badge-watch' };
+  return `<span class="badge ${map[s]||'badge-pending'}">${s}</span>`;
+}
+
+function urgencyBadge(u) {
+  const map = { 'HIGH':'badge-high', 'MED':'badge-med', 'LOW':'badge-low' };
+  return `<span class="badge ${map[u]||'badge-low'}">${u}</span>`;
+}
+
+function resultBadge(r) {
+  const map = { 'Improved':'badge-approved', 'No Change':'badge-watch', 'Worsened':'badge-rejected', 'Pending':'badge-pending' };
+  return `<span class="badge ${map[r]||'badge-pending'}">${r}</span>`;
+}
+
+function oppBadge(o) {
+  if (!o) return '—';
+  const map = { 'RAISE':'badge-raise', 'LOWER':'badge-lower', 'PAUSE':'badge-pause', 'WATCH':'badge-watch' };
+  return `<span class="badge ${map[o]||'badge-watch'}">${o}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TABLE SORT
+// ═══════════════════════════════════════════════════════════════
+const sortState = {};
+function sortTable(tableId, colIdx) {
+  const table = document.getElementById(tableId);
+  const tbody = table.querySelector('tbody');
+  const rows  = Array.from(tbody.querySelectorAll('tr'));
+  const key   = `${tableId}-${colIdx}`;
+  sortState[key] = !sortState[key];
+  const asc = sortState[key];
+
+  // Update header arrows
+  table.querySelectorAll('th').forEach((th, i) => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (i === colIdx) th.classList.add(asc ? 'sort-asc' : 'sort-desc');
+  });
+
+  rows.sort((a, b) => {
+    const va = a.cells[colIdx]?.textContent?.trim() || '';
+    const vb = b.cells[colIdx]?.textContent?.trim() || '';
+    const na = parseFloat(va.replace(/[¥,¥%]/g, ''));
+    const nb = parseFloat(vb.replace(/[¥,¥%]/g, ''));
+    if (!isNaN(na) && !isNaN(nb)) return asc ? na - nb : nb - na;
+    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TABLE FILTER
+// ═══════════════════════════════════════════════════════════════
+function filterTable(tableId, searchId, countId) {
+  const q     = document.getElementById(searchId).value.toLowerCase();
+  const rows  = document.querySelectorAll(`#${tableId} tbody tr`);
+  let visible = 0;
+  rows.forEach(r => {
+    const match = r.textContent.toLowerCase().includes(q);
+    r.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  const el = document.getElementById(countId);
+  if (el) el.textContent = visible + ' rows';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ASINS TAB
+// ═══════════════════════════════════════════════════════════════
+
+function renderAsins(rows) {
+  const tbody = document.getElementById('asins-tbody');
+  const data  = rows.filter((r, i) => i > 0); // skip header row
+  if (!data.length) { tbody.innerHTML = emptyState('No ASINs yet — add one above'); return; }
+
+  tbody.innerHTML = data.map(r => {
+    const asin  = r['ASIN']       || r[0] || '';
+    const type_ = r['Type']       || r[1] || '';
+    const label = r['Label']      || r[2] || '';
+    const date  = r['Date Added'] || r[3] || '';
+    const isOwn = type_.toLowerCase().includes('own');
+    const badge = isOwn
+      ? '<span class="badge badge-approved">Own Product</span>'
+      : '<span class="badge badge-watch">Competitor</span>';
+    return `<tr>
+      <td><code style="font-size:.82rem;color:var(--accent)">${asin}</code></td>
+      <td>${badge}</td>
+      <td style="color:var(--text2)">${label || '—'}</td>
+      <td style="color:var(--text2)">${date}</td>
+      <td><button onclick="removeAsin('${asin}')"
+        style="background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.2);padding:3px 12px;border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer">
+        Remove
+      </button></td>
+    </tr>`;
+  }).join('');
+  updateCount('asins-count', data.length);
+
+  // Status indicator
+  const statusEl = document.getElementById('asins-script-status');
+  if (statusEl) {
+    if (APPS_SCRIPT_URL) {
+      statusEl.textContent = 'Add/Remove enabled';
+      statusEl.style.color = 'var(--green)';
+    } else {
+      statusEl.textContent = 'Read-only — add APPS_SCRIPT_URL to enable editing (see ASIN_SETUP.md)';
+      statusEl.style.color = 'var(--muted)';
+    }
+  }
+}
+
+function callAppsScript(params) {
+  return new Promise((resolve, reject) => {
+    if (!APPS_SCRIPT_URL) {
+      reject(new Error('APPS_SCRIPT_URL not configured — see ASIN_SETUP.md'));
+      return;
+    }
+    const cb   = '_as_' + Date.now();
+    const qs   = new URLSearchParams({ ...params, callback: cb }).toString();
+    const url  = APPS_SCRIPT_URL + '?' + qs;
+    const script = document.createElement('script');
+    const timer  = setTimeout(() => { cleanup(); reject(new Error('Apps Script timeout')); }, 15000);
+    const cleanup = () => { delete window[cb]; script.remove(); };
+    window[cb] = (data) => { clearTimeout(timer); cleanup(); resolve(data); };
+    script.onerror = () => { clearTimeout(timer); cleanup(); reject(new Error('Apps Script load error')); };
+    script.src = url;
+    document.head.appendChild(script);
+  });
+}
+
+function showAsinMsg(text, ok) {
+  const el = document.getElementById('asin-msg');
+  el.textContent = text;
+  el.style.color  = ok ? 'var(--green)' : '#f87171';
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+async function addAsin() {
+  const asin  = document.getElementById('asin-input').value.trim().toUpperCase();
+  const type_ = document.getElementById('asin-type').value;
+  const label = document.getElementById('asin-label').value.trim();
+  if (!asin) { showAsinMsg('Please enter an ASIN', false); return; }
+  if (!/^[A-Z0-9]{10}$/.test(asin)) { showAsinMsg('ASINs are 10 alphanumeric characters', false); return; }
+  try {
+    const res = await callAppsScript({ action: 'add', asin, type: type_, label });
+    if (res.success) {
+      showAsinMsg(`✓ ${asin} added`, true);
+      document.getElementById('asin-input').value = '';
+      document.getElementById('asin-label').value = '';
+      const rows = await fetchSheet('ASINs');
+      renderAsins(rows);
+    } else {
+      showAsinMsg(res.error || 'Failed to add', false);
+    }
+  } catch (e) {
+    showAsinMsg(e.message, false);
+  }
+}
+
+async function removeAsin(asin) {
+  if (!confirm(`Remove ${asin}?`)) return;
+  try {
+    const res = await callAppsScript({ action: 'remove', asin });
+    if (res.success) {
+      const rows = await fetchSheet('ASINs');
+      renderAsins(rows);
+    } else {
+      alert(res.error || 'Failed to remove');
+    }
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MAIN LOAD
+// ═══════════════════════════════════════════════════════════════
+async function loadAll() {
+  const btn = document.getElementById('btn-refresh');
+  btn.disabled = true;
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('error-banner').style.display = 'none';
+  document.getElementById('setup-notice').style.display = 'none';
+  document.getElementById('sheet-id-display').textContent = SHEET_ID;
+
+  try {
+    const [dashRows, kwRows, recsRows, compRows, outcomeRows, asinRows] = await Promise.all([
+      fetchSheet('Dashboard'),
+      fetchSheet('Keywords'),
+      fetchSheet('Recommendations'),
+      fetchSheet('Competitors'),
+      fetchSheet('Outcomes'),
+      fetchSheet('ASINs'),
+    ]);
+
+    renderDashboard(dashRows);
+    renderDashboardCharts(kwRows, recsRows);
+    renderKeywords(kwRows);
+    renderRecommendations(recsRows);
+    renderCompetitors(compRows);
+    renderOutcomes(outcomeRows);
+    renderAsins(asinRows);
+
+    const now = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+    setText('last-updated', 'Updated ' + now + ' JST');
+
+  } catch (err) {
+    console.error(err);
+    const isAuthErr = err.message.includes('UNAUTHENTICATED') || err.message.includes('insufficient') || err.message.includes('403');
+    if (isAuthErr) {
+      document.getElementById('setup-notice').style.display = 'block';
+    } else {
+      document.getElementById('error-banner').style.display = 'block';
+      document.getElementById('error-msg').textContent = err.message + ' — Check the browser console for details, and make sure the sheet is shared as "Anyone with the link can view".';
+    }
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    btn.disabled = false;
+  }
+}
+
+// Run on load
+loadAll();
+</script>
+</body>
+</html>
